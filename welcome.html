@@ -211,6 +211,7 @@ footer { padding: 28px 24px 40px; text-align: center; color: var(--muted); font-
 
 <script>
 (function () {
+  try { localStorage.setItem('tn-seen', '1'); } catch (e) {}
   var $ = function (id) { return document.getElementById(id); };
   var NS = 'http://www.w3.org/2000/svg';
   function mk(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }

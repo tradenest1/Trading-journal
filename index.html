@@ -2694,7 +2694,13 @@ dialog:not(.auth)::backdrop { background: rgba(5, 4, 12, .62); -webkit-backdrop-
       var sess = null;
       try { var gs = await sb.auth.getSession(); sess = gs && gs.data && gs.data.session; } catch (e) {}
       await storeChain;
-      if (!sess && !user && !guestFlag() && !$('newPwDlg').open) openAuth('in');
+      if (!sess && !user && !guestFlag() && !$('newPwDlg').open) {
+        // brand-new visitor on a normal browser tab: show the short tour once, then the sign-in
+        var seen = false, standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+        try { seen = !!localStorage.getItem('tn-seen'); } catch (e) { seen = true; }
+        if (!seen && !standalone && !Object.keys(entries).length && !location.hash && !location.search) { location.replace('welcome.html'); return; }
+        openAuth('in');
+      }
     }
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
   }
