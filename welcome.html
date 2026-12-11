@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TradeNest – a trading journal that tells you the truth</title>
+<meta name="description" content="Log every trade, see why you win and lose, and track your prop firm payout. Free, works offline.">
+<meta name="theme-color" content="#0d1017">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root {
+  --bg: #0d1017; --surface: #151a24; --surface-2: #1c2230; --line: rgba(255,255,255,.1);
+  --fg: #e8ecf4; --muted: #8b93a7; --good: #18c778; --bad: #ff5468; --warn: #f2b84b;
+  --accent: #7c5cff; --accent-2: #4da3ff; --accent-soft: rgba(124,92,255,.22); --accent-text: #b7a6ff;
+  --glow: rgba(124,92,255,.28); color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f4f5f9; --surface: #ffffff; --surface-2: #eef0f6; --line: rgba(20,24,40,.12);
+  --fg: #161a26; --muted: #5d657a; --good: #0c9b57; --bad: #d92d44; --warn: #b9801a;
+  --accent: #5b3fe0; --accent-2: #2478e0; --accent-soft: #ece8ff; --accent-text: #5236d6; --glow: rgba(91,63,224,.18); color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f4f5f9; --surface: #ffffff; --surface-2: #eef0f6; --line: rgba(20,24,40,.12);
+  --fg: #161a26; --muted: #5d657a; --good: #0c9b57; --bad: #d92d44; --warn: #b9801a;
+  --accent: #5b3fe0; --accent-2: #2478e0; --accent-soft: #ece8ff; --accent-text: #5236d6; --glow: rgba(91,63,224,.18); color-scheme: light; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: auto; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.bar { position: fixed; top: 0; left: 0; height: 3px; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--accent), var(--accent-2)); z-index: 30; }
+nav { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  padding: 14px max(20px, env(safe-area-inset-right)) 14px max(20px, env(safe-area-inset-left)); padding-top: max(14px, env(safe-area-inset-top)); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; text-decoration: none; }
+.brand i { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+.brand svg { width: 18px; height: 18px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none;
+  background: var(--accent); color: #fff; border: 1px solid transparent; transition: transform .15s, box-shadow .15s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px var(--glow); }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+.btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+
+/* the long scroll track + the pinned stage */
+.track { height: 620vh; position: relative; }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.stage::before { content: ""; position: absolute; inset: -20%; background: radial-gradient(40% 40% at var(--gx, 30%) var(--gy, 30%), var(--glow), transparent 70%); pointer-events: none; }
+.sc { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 5vw, 72px); align-items: center;
+  padding: 80px max(24px, 6vw) 40px; max-width: 1280px; margin: 0 auto; opacity: 0; will-change: opacity, transform; }
+.sc.on { pointer-events: auto; }
+.copy { min-width: 0; }
+.kick { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); font-weight: 700; margin: 0 0 14px; }
+h1, h2 { margin: 0 0 16px; letter-spacing: -.03em; line-height: 1.04; text-wrap: balance; }
+h1 { font-size: clamp(40px, 6.4vw, 84px); }
+h2 { font-size: clamp(32px, 4.6vw, 60px); }
+.copy p.lead { font-size: clamp(16px, 1.6vw, 20px); color: var(--muted); max-width: 46ch; margin: 0 0 24px; }
+.grad { background: linear-gradient(90deg, var(--accent-text), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.hint { display: inline-flex; align-items: center; gap: 8px; margin-top: 28px; color: var(--muted); font-size: 13px; }
+.hint b { width: 18px; height: 28px; border: 2px solid var(--muted); border-radius: 10px; position: relative; }
+.hint b::after { content: ""; position: absolute; left: 50%; top: 5px; width: 3px; height: 6px; margin-left: -1.5px; border-radius: 2px; background: var(--muted); animation: wheel 1.4s infinite; }
+@keyframes wheel { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(9px); } }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; box-shadow: 0 30px 80px rgba(0,0,0,.28); min-width: 0; }
+.card h3 { margin: 0 0 12px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+svg { display: block; max-width: 100%; }
+.tick { stroke: var(--line); }
+.up { stroke: var(--good); fill: var(--good); } .dn { stroke: var(--bad); fill: var(--bad); }
+
+/* scene 2: trade card */
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.sym { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.pnl { font-size: clamp(40px, 6vw, 64px); font-weight: 800; letter-spacing: -.03em; color: var(--good); font-variant-numeric: tabular-nums; margin: 6px 0 14px; }
+.shot { height: 120px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); margin-bottom: 14px; overflow: hidden; }
+.note { font-size: 14px; color: var(--muted); min-height: 3em; }
+.note::after { content: "▍"; color: var(--accent-text); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* scene 3: chips */
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { font-size: 14px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); opacity: 0; transform: translateY(14px) scale(.9); will-change: transform, opacity; }
+.chip.hit { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.chip.bad.hit { background: color-mix(in srgb, var(--bad) 16%, transparent); border-color: var(--bad); color: var(--bad); }
+.bars { margin-top: 18px; display: grid; gap: 10px; }
+.br { display: grid; grid-template-columns: 120px 1fr 64px; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.br .tr { height: 10px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.br .fl { height: 100%; width: 0; border-radius: 6px; }
+.br em { font-style: normal; font-variant-numeric: tabular-nums; text-align: right; color: var(--fg); font-weight: 600; }
+
+/* scene 4: payout */
+.ring { position: relative; width: min(260px, 60vw); margin: 0 auto 12px; }
+.ring .big { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.ring .big b { font-size: 44px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; display: block; line-height: 1; }
+.ring .big span { font-size: 12px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.checks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.checks li { display: flex; align-items: center; gap: 10px; font-size: 14px; opacity: .35; transition: opacity .2s; }
+.checks li i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; flex: none; transition: all .2s; }
+.checks li.ok { opacity: 1; } .checks li.ok i { background: var(--good); border-color: var(--good); }
+.checks li.ok i::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px,-1px); }
+.ready { margin-top: 14px; text-align: center; font-weight: 700; color: var(--good); opacity: 0; transform: scale(.9); }
+
+/* scene 5 */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-top: 8px; }
+.facts div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.facts b { display: block; font-size: 15px; } .facts span { font-size: 13px; color: var(--muted); }
+.curve { width: 100%; height: auto; }
+
+footer { padding: 28px 24px 40px; text-align: center; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+
+@media (max-width: 820px) {
+  .sc { grid-template-columns: minmax(0,1fr); align-content: center; gap: 22px; padding-top: 76px; }
+  .sc .copy { text-align: left; }
+  h1 { font-size: clamp(36px, 11vw, 52px); } h2 { font-size: clamp(28px, 8.5vw, 40px); }
+  .br { grid-template-columns: 96px 1fr 52px; }
+  .shot { height: 80px; }
+  .hide-s { display: none; }
+}
+/* no animation: show everything stacked, no pinning */
+@media (prefers-reduced-motion: reduce) {
+  .track { height: auto; } .stage { position: static; height: auto; overflow: visible; }
+  .sc { position: relative; opacity: 1 !important; transform: none !important; min-height: 80vh; padding-top: 90px; }
+  .chip { opacity: 1 !important; transform: none !important; } .hint { display: none; } .ready { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<nav>
+  <a class="brand" href="welcome.html"><i><svg viewBox="0 0 512 512"><path d="M110 360l110-110 80 80 140-170" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/></svg></i>TradeNest</a>
+  <a class="btn" href="./">Open the journal</a>
+</nav>
+
+<main class="track" id="track">
+ <div class="stage" id="stage">
+
+  <!-- 1: hero -->
+  <section class="sc" data-s="0">
+    <div class="copy">
+      <p class="kick">Trading journal + payout tracker</p>
+      <h1>Stop guessing.<br><span class="grad">Know why you win.</span></h1>
+      <p class="lead">TradeNest is a simple journal for traders. Log every trade, see where you make and lose money, and know when your payout is ready.</p>
+      <div class="cta"><a class="btn" href="./">Start free</a><a class="btn ghost" href="#how" id="howBtn">See how it works</a></div>
+      <div class="hint"><b></b>Scroll</div>
+    </div>
+    <div class="card"><h3>XAUUSD · 15m</h3>
+      <svg id="candles" viewBox="0 0 520 300" role="img" aria-label="Candlestick chart drawing itself"></svg></div>
+  </section>
+
+  <!-- 2: log -->
+  <section class="sc" data-s="1">
+    <div class="copy">
+      <p class="kick">01 · Log it</p>
+      <h2>Every trade,<br>in ten seconds.</h2>
+      <p class="lead">Symbol, win or loss, the amount, a screenshot and a note. You can draw on the screenshot too. No spreadsheets.</p>
+    </div>
+    <div class="card" id="tradeCard">
+      <div class="row"><span class="sym">XAUUSD · Long</span><span class="pill">WIN</span></div>
+      <div class="pnl" id="pnl">+$0</div>
+      <div class="shot"><svg viewBox="0 0 300 120" preserveAspectRatio="none" width="100%" height="100%"><path id="shotLine" d="M0 95 L40 80 L70 88 L110 60 L150 70 L190 40 L230 48 L300 14" fill="none" stroke="var(--accent-text)" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle id="shotDot" cx="300" cy="14" r="5" fill="var(--good)" opacity="0"/></svg></div>
+      <div class="note" id="note"></div>
+    </div>
+  </section>
+
+  <!-- 3: what happened -->
+  <section class="sc" data-s="2">
+    <div class="copy">
+      <p class="kick">02 · Find the pattern</p>
+      <h2>Tag what<br>really happened.</h2>
+      <p class="lead">Early entry. FOMO. Followed plan. Tag every trade, add your own tags, and Reports shows which habit makes you money and which one costs you.</p>
+    </div>
+    <div class="card"><h3>What happened</h3>
+      <div class="chips" id="chips"></div>
+      <div class="bars" id="tagbars"></div>
+    </div>
+  </section>
+
+  <!-- 4: payout -->
+  <section class="sc" data-s="3">
+    <div class="copy">
+      <p class="kick">03 · Get paid</p>
+      <h2>Know when your<br>payout is ready.</h2>
+      <p class="lead">Set your firm's rules once. TradeNest checks winning days, the profit buffer and the consistency limit for you, every day.</p>
+    </div>
+    <div class="card">
+      <div class="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" fill="none" stroke="var(--surface-2)" stroke-width="16"/><circle id="ringArc" cx="100" cy="100" r="84" fill="none" stroke="var(--good)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>
+        <div class="big"><div><b id="ringNum">0%</b><span>payout progress</span></div></div></div>
+      <ul class="checks" id="checks">
+        <li><i></i>5 winning days of $200+</li><li><i></i>Profit buffer reached</li><li><i></i>Biggest day under the 40% limit</li><li><i></i>Minimum payout met</li>
+      </ul>
+      <div class="ready" id="ready">Payout ready ✓</div>
+    </div>
+  </section>
+
+  <!-- 5: cta -->
+  <section class="sc" data-s="4" id="how">
+    <div class="copy">
+      <p class="kick">Free · Works offline</p>
+      <h2>Your trades.<br><span class="grad">Your nest.</span></h2>
+      <p class="lead">Your data stays on your device. Add an account only if you want it synced across your phone and laptop.</p>
+      <div class="cta"><a class="btn" href="./">Open TradeNest</a></div>
+      <div class="facts"><div><b>Free</b><span>No card</span></div><div><b>Offline</b><span>Install it</span></div><div><b>Private</b><span>Yours first</span></div></div>
+    </div>
+    <div class="card"><h3>Your equity</h3>
+      <svg class="curve" viewBox="0 0 520 300" role="img" aria-label="Equity curve rising"><line class="tick" x1="0" x2="520" y1="75" y2="75"/><line class="tick" x1="0" x2="520" y1="150" y2="150"/><line class="tick" x1="0" x2="520" y1="225" y2="225"/>
+        <path id="eqFill" fill="var(--accent-soft)" opacity=".7"/><path id="eqLine" fill="none" stroke="var(--accent-text)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>
+    </div>
+  </section>
+
+ </div>
+</main>
+<footer>TradeNest · A trading journal, not financial advice.</footer>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = 'http://www.w3.org/2000/svg';
+  function mk(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+  var clamp = function (v, a, b) { return Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, v)); };
+  var ease = function (t) { return 1 - Math.pow(1 - t, 3); };
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- candles (fixed pseudo-random so it looks the same each visit)
+  var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  var candles = [], price = 150, N = 34, svg = $('candles');
+  [75, 150, 225].forEach(function (y) { mk('line', { x1: 0, x2: 520, y1: y, y2: y, 'class': 'tick' }, svg); });
+  for (var i = 0; i < N; i++) {
+    var o = price, c = o + (rnd() - 0.42) * 26 - 3.2; price = c; // slow drift up (y axis flipped below)
+    var hi = Math.max(o, c) + rnd() * 10, lo = Math.min(o, c) - rnd() * 10;
+    candles.push({ o: o, c: c, h: hi, l: lo });
+  }
+  var minV = Math.min.apply(null, candles.map(function (k) { return k.l; })), maxV = Math.max.apply(null, candles.map(function (k) { return k.h; }));
+  var Y = function (v) { return 280 - (v - minV) / (maxV - minV) * 250; };
+  var cEls = candles.map(function (k, i) {
+    var x = 14 + i * (492 / N), up = k.c >= k.o, g = mk('g', { 'class': up ? 'up' : 'dn' }, svg);
+    mk('line', { x1: x + 6, x2: x + 6, y1: Y(k.h), y2: Y(k.l), 'stroke-width': 2 }, g);
+    mk('rect', { x: x, y: Math.min(Y(k.o), Y(k.c)), width: 12, height: Math.max(3, Math.abs(Y(k.o) - Y(k.c))), rx: 2 }, g);
+    g.style.opacity = 0; return g;
+  });
+
+  // ---- equity curve
+  var pts = [], eq = 0, EN = 28; seed = 11;
+  for (var j = 0; j < EN; j++) { eq += (rnd() - 0.3) * 20 + 4; pts.push(eq); }
+  var eMin = Math.min.apply(null, pts), eMax = Math.max.apply(null, pts);
+  var d = pts.map(function (v, i) { return (i ? 'L' : 'M') + (i / (EN - 1) * 520).toFixed(1) + ' ' + (280 - (v - eMin) / (eMax - eMin) * 240).toFixed(1); }).join(' ');
+  $('eqLine').setAttribute('d', d); $('eqFill').setAttribute('d', d + ' L520 300 L0 300 Z');
+  var eqFill = $('eqFill'); eqFill.style.opacity = 0;
+
+  // ---- chips + bars
+  var TAGS = [['Followed plan', 0, 1], ['Early entry', 1, 0], ['Waited for confirmation', 0, 1], ['FOMO', 1, 1], ['Took partials', 0, 0], ['Chased price', 1, 0], ['Let winner run', 0, 1], ['Moved stop', 1, 0]];
+  var chips = $('chips');
+  var chipEls = TAGS.map(function (t) { var s = document.createElement('span'); s.className = 'chip' + (t[1] ? ' bad' : ''); s.textContent = t[0]; chips.appendChild(s); return { el: s, hit: !!t[2] }; });
+  var BARS = [['Followed plan', 842, 'good'], ['Waited for confirm', 515, 'good'], ['Early entry', -310, 'bad'], ['FOMO', -655, 'bad']];
+  var bw = $('tagbars'), maxAbs = 842, barEls = BARS.map(function (b) {
+    var r = document.createElement('div'); r.className = 'br';
+    r.innerHTML = '<span></span><div class="tr"><div class="fl"></div></div><em></em>';
+    r.children[0].textContent = b[0]; var f = r.querySelector('.fl'); f.style.background = b[1] > 0 ? 'var(--good)' : 'var(--bad)';
+    bw.appendChild(r); return { f: f, em: r.querySelector('em'), v: b[1] };
+  });
+
+  var checks = Array.prototype.slice.call(document.querySelectorAll('#checks li'));
+  var scenes = Array.prototype.slice.call(document.querySelectorAll('.sc'));
+  var NOTE = 'Waited for the sweep, entered on the retest. Stop under the low. Took half at 1R.';
+  var track = $('track'), stage = $('stage'), bar = $('bar'), raf = 0;
+
+  function draw() {
+    raf = 0;
+    var max = track.offsetHeight - window.innerHeight;
+    var p = clamp((-track.getBoundingClientRect().top) / (max || 1));
+    bar.style.transform = 'scaleX(' + p + ')';
+    stage.style.setProperty('--gx', (20 + p * 60) + '%'); stage.style.setProperty('--gy', (25 + Math.sin(p * 6) * 15 + 20) + '%');
+    var n = scenes.length, last = n - 1;
+    scenes.forEach(function (sc, i) {
+      var a = i / n, b = (i + 1) / n, t = clamp((p - a) / (b - a));
+      var inn = i === 0 ? 1 : clamp(t / 0.14), out = i === last ? 1 : clamp((1 - t) / 0.14);
+      var o = Math.min(inn, out);
+      sc.style.opacity = o; sc.style.visibility = o < 0.01 ? 'hidden' : 'visible'; sc.style.pointerEvents = o > .5 ? 'auto' : 'none';
+      sc.style.transform = 'translateY(' + ((1 - inn) * 40 - (1 - out) * 40).toFixed(1) + 'px)';
+      if (i === 0) { var k = ease(clamp(t / 0.75)); cEls.forEach(function (g, ci) { g.style.opacity = clamp(k * N - ci); }); }
+      if (i === 1) {
+        var m = ease(clamp((t - 0.1) / 0.55)); $('pnl').textContent = '+$' + Math.round(412 * m).toLocaleString();
+        $('shotLine').setAttribute('stroke-dashoffset', 1 - m); $('shotDot').setAttribute('opacity', m > .98 ? 1 : 0);
+        $('note').textContent = NOTE.slice(0, Math.round(NOTE.length * clamp((t - 0.3) / 0.45)));
+      }
+      if (i === 2) {
+        chipEls.forEach(function (c, ci) { var q = ease(clamp((t - 0.08 - ci * 0.055) / 0.12)); c.el.style.opacity = q; c.el.style.transform = 'translateY(' + ((1 - q) * 14) + 'px) scale(' + (0.9 + q * 0.1) + ')'; c.el.classList.toggle('hit', q > .9 && t > 0.3 + ci * 0.02 && (c.hit || c.el.classList.contains('bad'))); });
+        barEls.forEach(function (be, bi) { var q = ease(clamp((t - 0.5 - bi * 0.07) / 0.2)); be.f.style.width = (Math.abs(be.v) / maxAbs * 100 * q) + '%'; be.em.textContent = (be.v > 0 ? '+$' : '−$') + Math.round(Math.abs(be.v) * q); });
+      }
+      if (i === 3) {
+        var r = ease(clamp((t - 0.08) / 0.6)); $('ringArc').setAttribute('stroke-dashoffset', 1 - r); $('ringNum').textContent = Math.round(r * 100) + '%';
+        checks.forEach(function (li, ci) { li.classList.toggle('ok', r >= (ci + 1) / 4 - 0.005); });
+        var rd = ease(clamp((t - 0.7) / 0.15)); $('ready').style.opacity = rd; $('ready').style.transform = 'scale(' + (0.9 + rd * 0.1) + ')';
+      }
+      if (i === 4) { var e = ease(clamp((t - 0.05) / 0.6)); $('eqLine').setAttribute('stroke-dashoffset', 1 - e); eqFill.style.opacity = e * 0.7; }
+    });
+  }
+  function req() { if (!raf) raf = requestAnimationFrame(draw); }
+  if (reduce) {
+    // static: show the finished state of everything
+    cEls.forEach(function (g) { g.style.opacity = 1; });
+    $('pnl').textContent = '+$412'; $('shotLine').setAttribute('stroke-dashoffset', 0); $('shotDot').setAttribute('opacity', 1); $('note').textContent = NOTE;
+    chipEls.forEach(function (c) { c.el.classList.toggle('hit', c.hit || c.el.classList.contains('bad')); });
+    barEls.forEach(function (be) { be.f.style.width = (Math.abs(be.v) / maxAbs * 100) + '%'; be.em.textContent = (be.v > 0 ? '+$' : '−$') + Math.abs(be.v); });
+    $('ringArc').setAttribute('stroke-dashoffset', 0); $('ringNum').textContent = '100%'; checks.forEach(function (li) { li.classList.add('ok'); });
+    $('eqLine').setAttribute('stroke-dashoffset', 0); eqFill.style.opacity = .7; bar.style.display = 'none';
+  } else { draw(); window.addEventListener('scroll', req, { passive: true }); window.addEventListener('resize', req); }
+  $('howBtn').addEventListener('click', function (ev) { ev.preventDefault(); window.scrollTo({ top: track.offsetTop + (track.offsetHeight - window.innerHeight) * 0.205, behavior: reduce ? 'auto' : 'smooth' }); });
+})();
+</script>
+</body>
+</html>
