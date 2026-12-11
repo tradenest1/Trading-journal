@@ -2685,6 +2685,11 @@ dialog:not(.auth)::backdrop { background: rgba(5, 4, 12, .62); -webkit-backdrop-
   }
 
   async function init() {
+    // show the welcome tour once to everyone on the main link (normal browser tab only; never in the installed app)
+    try {
+      var toured = localStorage.getItem('tn-tour2'), inApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+      if (!toured && !inApp && !navigator.webdriver && !location.hash && !location.search && /^https?:$/.test(location.protocol)) { location.replace('welcome.html'); return; }
+    } catch (e) {}
     buildNav(); buildFields(); buildTags(); initAnnotator(); wire(); wireAuth();
     await loadStore();
     fillFields();
